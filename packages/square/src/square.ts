@@ -300,6 +300,7 @@ export async function syncConfirmedBooking(options: {
   teamMemberId: string;
   serviceVariationId: string;
   serviceVariationVersion: number;
+  customerEmail?: string;
   fetchImpl: typeof fetch;
 }): Promise<{
   customer_id: string;
@@ -320,7 +321,12 @@ export async function syncConfirmedBooking(options: {
     options.merchantId,
     options.fetchImpl,
   );
-  const customerId = await findOrCreateCustomer(options.env, token, booking, options.fetchImpl);
+  const customerId = await findOrCreateCustomer(
+    options.env,
+    token,
+    options.customerEmail ? { ...booking, customer_email: options.customerEmail } : booking,
+    options.fetchImpl,
+  );
   const createdBooking = await squareFetch(options.env, token, "/v2/bookings", options.fetchImpl, {
     method: "POST",
     body: JSON.stringify(
@@ -388,4 +394,92 @@ export async function verifySquareSignature(
   }
   const expected = await hmacSha256Base64(signatureKey, `${notificationUrl}${rawBody}`);
   return timingSafeEqual(expected, header);
+}
+
+export async function discoverDemoBooking(options: {
+  env: Env;
+  store: KeyValueStore;
+  merchantId: string;
+  fetchImpl: typeof fetch;
+}): Promise<{
+  locationId: string | null;
+  teamMemberId: string | null;
+  serviceVariationId: string | null;
+  serviceVariationVersion: number | null;
+}> {
+  const token = await getValidToken(
+    options.env,
+    options.store,
+    options.merchantId,
+    options.fetchImpl,
+  );
+  const locationsPayload = await squareFetch(
+    options.env,
+    token,
+    "/v2/locations",
+    options.fetchImpl,
+  );
+  const locations = (locationsPayload.locations ?? []) as Array<{ id?: string; status?: string }>;
+  const locationId =
+    locations.find((location) => location.id && location.status !== "INACTIVE")?.id ??
+    locations.find((location) => location.id)?.id ??
+    null;
+
+  let teamMemberId: string | null = null;
+  try {
+    const profilesPayload = await squareFetch(
+      options.env,
+      token,
+      "/v2/bookings/team-member-booking-profiles",
+      options.fetchImpl,
+    );
+    const profiles = (profilesPayload.team_member_booking_profiles ?? []) as Array<{
+      team_member_id?: string;
+      is_bookable?: boolean;
+    }>;
+    teamMemberId =
+      profiles.find((profile) => profile.team_member_id && profile.is_bookable !== false)
+        ?.team_member_id ??
+      profiles.find((profile) => profile.team_member_id)?.team_member_id ??
+      null;
+  } catch {
+    teamMemberId = null;
+  }
+
+  let serviceVariationId: string | null = null;
+  let serviceVariationVersion: number | null = null;
+  if (locationId) {
+    try {
+      const bookingsPayload = await squareFetch(
+        options.env,
+        token,
+        "/v2/bookings?location_id=" + encodeURIComponent(locationId) + "&limit=20",
+        options.fetchImpl,
+      );
+      const bookings = (bookingsPayload.bookings ?? []) as Array<{
+        appointment_segments?: Array<{
+          team_member_id?: string;
+          service_variation_id?: string;
+          service_variation_version?: number;
+        }>;
+      }>;
+      for (const booking of bookings) {
+        const segment = booking.appointment_segments?.find(
+          (item) => item.service_variation_id && item.service_variation_version,
+        );
+        if (segment?.service_variation_id && segment.service_variation_version) {
+          serviceVariationId = segment.service_variation_id;
+          serviceVariationVersion = segment.service_variation_version;
+          if (!teamMemberId && segment.team_member_id) {
+            teamMemberId = segment.team_member_id;
+          }
+          break;
+        }
+      }
+    } catch {
+      serviceVariationId = null;
+    }
+  }
+
+  return { locationId, teamMemberId, serviceVariationId, serviceVariationVersion };
 }

@@ -25,6 +25,7 @@ import {
   DEFAULT_WEBHOOK_PUBLIC_KEY,
   draftReplyAction,
   exchangeCode,
+  locationTokensFromCompany,
   PREFIX,
   pushInquiry,
   syncCalendarAvailability,
@@ -106,15 +107,22 @@ export async function handleRequest(
         );
       }
       const tokens = await exchangeCode(env, code, fetchImpl);
-      const locationId = tokens.extra?.locationId;
-      if (!locationId) {
-        return json({ error: "HighLevel did not return a location id." }, 502);
+      const records = tokens.extra?.locationId
+        ? [tokens]
+        : await locationTokensFromCompany(env, tokens, fetchImpl);
+      if (records.length === 0) {
+        return json({ error: "The app is not installed on any sub-account yet." }, 502);
       }
-      await saveTokenRecord(store, PREFIX, locationId, tokens, encryptionKey, encryptSecret);
+      for (const record of records) {
+        const id = record.extra?.locationId ?? "";
+        await saveTokenRecord(store, PREFIX, id, record, encryptionKey, encryptSecret);
+      }
+      const ids = records.map((record) => record.extra?.locationId ?? "");
+      const list = ids.map((id) => `<li>${escapeHtml(id)}</li>`).join("");
       return html(
         page(
           "HighLevel connected",
-          `<h1>HighLevel connected</h1><p>Location ${escapeHtml(locationId)} is connected.</p><p><a href="/launch?locationId=${encodeURIComponent(locationId)}">Open the launch page</a></p>`,
+          `<h1>HighLevel connected</h1><p>${ids.length === 1 ? "Location" : "Locations"} connected:</p><ul>${list}</ul><p><a href="/launch?locationId=${encodeURIComponent(ids[0] ?? "")}">Open the launch page</a></p>`,
         ),
       );
     }

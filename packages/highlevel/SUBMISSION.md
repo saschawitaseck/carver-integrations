@@ -15,7 +15,7 @@ Human steps for the HighLevel Marketplace. This repository does not create a Hig
 | --- | --- |
 | Redirect URL | `https://<worker-host>/oauth/callback` |
 | Webhook URL | `https://<worker-host>/webhooks` |
-| Scopes | contacts.write, opportunities.write, calendars.readonly |
+| Scopes | contacts.write, opportunities.write, calendars.readonly, oauth.readonly, oauth.write (the last two turn an Agency View install into per-sub-account tokens) |
 
 Enable the INSTALL and UNINSTALL events. Verify `x-ghl-signature` with the current Ed25519 public key.
 

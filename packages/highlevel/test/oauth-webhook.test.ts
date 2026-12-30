@@ -62,6 +62,58 @@ describe("highlevel oauth and webhooks", () => {
     expect(await callback.text()).toContain("HighLevel connected");
   });
 
+  it("turns an agency install into one location token per installed sub-account", async () => {
+    const start = await handleRequest(req("/oauth/start"), baseEnv);
+    const state = new URL(start.headers.get("location") ?? "").searchParams.get("state");
+    const env = { ...baseEnv, GHL_CLIENT_ID: "app_789-suffix" };
+    const calls: string[] = [];
+    const fetchImpl: typeof fetch = async (input, init) => {
+      const url = String(input);
+      calls.push(`${init?.method ?? "GET"} ${url}`);
+      if (url.endsWith("/oauth/token")) {
+        return Response.json({
+          access_token: "company-access",
+          refresh_token: "company-refresh",
+          expires_in: 86399,
+          companyId: "co_456",
+          userType: "Company",
+        });
+      }
+      if (url.includes("/oauth/installedLocations")) {
+        const params = new URL(url).searchParams;
+        expect(params.get("companyId")).toBe("co_456");
+        expect(params.get("appId")).toBe("app_789");
+        expect(new Headers(init?.headers).get("authorization")).toBe("Bearer company-access");
+        return Response.json({
+          locations: [
+            { _id: "loc_a", isInstalled: true },
+            { _id: "loc_b", isInstalled: false },
+          ],
+        });
+      }
+      if (url.endsWith("/oauth/locationToken")) {
+        expect(String(init?.body)).toContain("locationId=loc_a");
+        return Response.json({
+          access_token: "loc-access",
+          refresh_token: "loc-refresh",
+          expires_in: 86399,
+          locationId: "loc_a",
+        });
+      }
+      throw new Error(`unexpected ${url}`);
+    };
+    const callback = await handleRequest(
+      req(`/oauth/callback?code=abc&state=${state}`),
+      env,
+      fetchImpl,
+    );
+    expect(callback.status).toBe(200);
+    const text = await callback.text();
+    expect(text).toContain("loc_a");
+    expect(text).not.toContain("loc_b");
+    expect(calls.filter((call) => call.includes("locationToken"))).toHaveLength(1);
+  });
+
   it("rejects an unsigned webhook and accepts a valid Ed25519 signature", async () => {
     const { keys, pem } = await ed25519Fixture();
     const env = { ...baseEnv, GHL_WEBHOOK_PUBLIC_KEY: pem };

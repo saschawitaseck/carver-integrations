@@ -15,7 +15,15 @@ import {
 import type { Env } from "./env.ts";
 
 export const PREFIX = "ghl";
-export const GHL_SCOPES = ["contacts.write", "opportunities.write", "calendars.readonly"].join(" ");
+export const GHL_SCOPES = [
+  "contacts.write",
+  "opportunities.write",
+  "calendars.readonly",
+  "oauth.readonly",
+  "oauth.write",
+].join(" ");
+
+const API = "https://services.leadconnectorhq.com";
 
 export const DEFAULT_WEBHOOK_PUBLIC_KEY = `-----BEGIN PUBLIC KEY-----
 MCowBQYDK2VwAyEAzhX2Zu2n99HuGVhwjXS13e9gkypdaI/p6YN8XLpFLOY=
@@ -59,6 +67,7 @@ export async function exchangeCode(
     refresh_token: string;
     expires_in: number;
     locationId?: string;
+    companyId?: string;
     userType?: string;
   };
   return {
@@ -67,9 +76,67 @@ export async function exchangeCode(
     expires_at: Date.now() + payload.expires_in * 1000,
     extra: {
       locationId: payload.locationId ?? "",
+      companyId: payload.companyId ?? "",
       userType: payload.userType ?? "Location",
     },
   };
+}
+
+/**
+ * An install from Agency View returns a Company token with no location.
+ * Trade it for one Location token per sub-account the app is installed on.
+ */
+export async function locationTokensFromCompany(
+  env: Env,
+  company: TokenRecord,
+  fetchImpl: typeof fetch,
+): Promise<TokenRecord[]> {
+  const companyId = company.extra?.companyId;
+  if (!companyId) {
+    throw new Error("HighLevel returned neither a location id nor a company id.");
+  }
+  const appId = (env.GHL_CLIENT_ID ?? "").split("-")[0] ?? "";
+  const headers = {
+    accept: "application/json",
+    authorization: `Bearer ${company.access_token}`,
+    version: env.GHL_API_VERSION,
+  };
+  const listUrl = new URL(`${API}/oauth/installedLocations`);
+  listUrl.searchParams.set("companyId", companyId);
+  listUrl.searchParams.set("appId", appId);
+  listUrl.searchParams.set("isInstalled", "true");
+  const listed = await fetchImpl(listUrl.toString(), { headers });
+  if (!listed.ok) {
+    throw new Error(`HighLevel installed locations lookup failed with HTTP ${listed.status}.`);
+  }
+  const { locations = [] } = (await listed.json()) as {
+    locations?: Array<{ _id: string; isInstalled?: boolean }>;
+  };
+  const records: TokenRecord[] = [];
+  for (const location of locations) {
+    if (location.isInstalled === false) continue;
+    const minted = await fetchImpl(`${API}/oauth/locationToken`, {
+      method: "POST",
+      headers: { ...headers, "content-type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({ companyId, locationId: location._id }),
+    });
+    if (!minted.ok) {
+      throw new Error(`HighLevel location token request failed with HTTP ${minted.status}.`);
+    }
+    const payload = (await minted.json()) as {
+      access_token: string;
+      refresh_token?: string;
+      expires_in: number;
+      locationId?: string;
+    };
+    records.push({
+      access_token: payload.access_token,
+      refresh_token: payload.refresh_token ?? "",
+      expires_at: Date.now() + payload.expires_in * 1000,
+      extra: { locationId: payload.locationId ?? location._id, companyId, userType: "Location" },
+    });
+  }
+  return records;
 }
 
 export async function refreshTokens(

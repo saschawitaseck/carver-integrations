@@ -188,7 +188,7 @@ export async function getValidToken(
   const key = env.TOKEN_ENCRYPTION_KEY ?? "local-dev-key";
   const record = await loadTokenRecord(store, PREFIX, locationId, key, decryptSecret);
   if (!record) {
-    throw new Error("HighLevel is not connected for this location.");
+    throw new Error("HighLevel is not connected for this business account.");
   }
   if (!tokenNeedsRefresh(record)) {
     return record;
@@ -346,4 +346,91 @@ export async function verifyHighLevelWebhook(
     return false;
   }
   return verifyEd25519(publicKeyPem, rawBody, signature);
+}
+
+export function highLevelAppId(clientId: string | undefined): string {
+  return (clientId ?? "").split("-")[0] ?? "";
+}
+
+export async function uninstallHighLevelApp(options: {
+  env: Env;
+  accessToken: string;
+  locationId: string;
+  fetchImpl: typeof fetch;
+}): Promise<void> {
+  const appId = highLevelAppId(options.env.GHL_CLIENT_ID);
+  if (!appId) {
+    throw new Error("HighLevel app id is not configured.");
+  }
+  const response = await options.fetchImpl(
+    "https://services.leadconnectorhq.com/marketplace/app/" + appId + "/installations",
+    {
+      method: "DELETE",
+      headers: {
+        accept: "application/json",
+        authorization: "Bearer " + options.accessToken,
+        "content-type": "application/json",
+        version: options.env.GHL_API_VERSION,
+      },
+      body: JSON.stringify({
+        locationId: options.locationId,
+        reason: "The business disconnected Carver.",
+      }),
+    },
+  );
+  if (!response.ok) {
+    throw new Error("HighLevel uninstall failed with HTTP " + response.status + ".");
+  }
+}
+
+export async function firstPipelineId(options: {
+  env: Env;
+  store: KeyValueStore;
+  locationId: string;
+  fetchImpl: typeof fetch;
+}): Promise<string | null> {
+  const token = await getValidToken(
+    options.env,
+    options.store,
+    options.locationId,
+    options.fetchImpl,
+  );
+  try {
+    const payload = await ghlFetch(
+      options.env,
+      token,
+      "/opportunities/pipelines?locationId=" + encodeURIComponent(options.locationId),
+      options.fetchImpl,
+    );
+    const pipelines = (payload.pipelines ?? []) as Array<{ id?: string }>;
+    return pipelines.find((pipeline) => pipeline.id)?.id ?? null;
+  } catch {
+    return null;
+  }
+}
+
+export async function firstCalendarId(options: {
+  env: Env;
+  store: KeyValueStore;
+  locationId: string;
+  fetchImpl: typeof fetch;
+}): Promise<string | null> {
+  const token = await getValidToken(
+    options.env,
+    options.store,
+    options.locationId,
+    options.fetchImpl,
+  );
+  try {
+    const payload = await ghlFetch(
+      options.env,
+      token,
+      "/calendars/?locationId=" + encodeURIComponent(options.locationId),
+      options.fetchImpl,
+    );
+    const calendars = (payload.calendars ?? []) as Array<{ id?: string }>;
+    return calendars.find((calendar) => calendar.id)?.id ?? null;
+  } catch {
+    return null;
+  }
 }

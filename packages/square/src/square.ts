@@ -21,7 +21,6 @@ export const SQUARE_SCOPES = [
   "APPOINTMENTS_READ",
   "APPOINTMENTS_WRITE",
   "APPOINTMENTS_ALL_READ",
-  "APPOINTMENTS_ALL_WRITE",
   "APPOINTMENTS_BUSINESS_SETTINGS_READ",
   "INVOICES_READ",
   "INVOICES_WRITE",
@@ -175,11 +174,33 @@ async function squareFetch(
   });
   const payload = (await response.json()) as Record<string, unknown>;
   if (!response.ok) {
-    throw new Error(`Square API ${path} failed with HTTP ${response.status}.`);
+    const errors = (payload.errors ?? []) as Array<{
+      code?: string;
+      detail?: string;
+      field?: string;
+    }>;
+    const reason = errors
+      .map((error) =>
+        [error.code, [error.field, error.detail].filter(Boolean).join(" ")]
+          .filter(Boolean)
+          .join(": "),
+      )
+      .filter(Boolean)
+      .join("; ");
+    throw new Error(
+      `Square API ${path} failed with HTTP ${response.status}${reason ? ` (${reason})` : ""}.`,
+    );
   }
   return payload;
 }
 
+/**
+ * Carver books on the customer's behalf, so this is a buyer-level booking.
+ * Buyer-level calls work on every Appointments plan, including Free. Adding
+ * seller-only fields such as `duration_minutes` would turn the call into a
+ * seller-level write, which Square refuses unless the seller pays for
+ * Appointments Plus or Premium. Square takes the length from the service.
+ */
 export function bookingPayload(
   booking: Booking,
   locationId: string,
@@ -188,10 +209,6 @@ export function bookingPayload(
   serviceVariationId: string,
   serviceVariationVersion: number,
 ): Record<string, unknown> {
-  const duration = Math.max(
-    15,
-    Math.round((Date.parse(booking.ends_at) - Date.parse(booking.starts_at)) / 60000),
-  );
   return {
     idempotency_key: booking.id,
     booking: {
@@ -201,7 +218,6 @@ export function bookingPayload(
       customer_note: `Carver booking ${booking.id}`,
       appointment_segments: [
         {
-          duration_minutes: duration,
           team_member_id: teamMemberId,
           service_variation_id: serviceVariationId,
           service_variation_version: serviceVariationVersion,
@@ -243,6 +259,38 @@ export function invoicePayload(
   };
 }
 
+/** Reuse the seller's existing customer with this email, so a retry never makes a duplicate. */
+async function findOrCreateCustomer(
+  env: Env,
+  token: TokenRecord,
+  booking: Booking,
+  fetchImpl: typeof fetch,
+): Promise<string> {
+  const found = await squareFetch(env, token, "/v2/customers/search", fetchImpl, {
+    method: "POST",
+    body: JSON.stringify({
+      limit: 1,
+      query: { filter: { email_address: { exact: booking.customer_email } } },
+    }),
+  });
+  const existing = (found.customers as Array<{ id: string }> | undefined)?.[0];
+  if (existing) {
+    return existing.id;
+  }
+  const [given, ...rest] = booking.customer_name.split(" ");
+  const created = await squareFetch(env, token, "/v2/customers", fetchImpl, {
+    method: "POST",
+    body: JSON.stringify({
+      idempotency_key: `${booking.id}-customer`,
+      given_name: given,
+      family_name: rest.join(" ") || given,
+      email_address: booking.customer_email,
+      phone_number: booking.customer_phone,
+    }),
+  });
+  return String((created.customer as { id: string }).id);
+}
+
 export async function syncConfirmedBooking(options: {
   env: Env;
   store: KeyValueStore;
@@ -272,18 +320,7 @@ export async function syncConfirmedBooking(options: {
     options.merchantId,
     options.fetchImpl,
   );
-  const [given, ...rest] = booking.customer_name.split(" ");
-  const customer = await squareFetch(options.env, token, "/v2/customers", options.fetchImpl, {
-    method: "POST",
-    body: JSON.stringify({
-      idempotency_key: `${booking.id}-customer`,
-      given_name: given,
-      family_name: rest.join(" ") || given,
-      email_address: booking.customer_email,
-      phone_number: booking.customer_phone,
-    }),
-  });
-  const customerId = String((customer.customer as { id: string }).id);
+  const customerId = await findOrCreateCustomer(options.env, token, booking, options.fetchImpl);
   const createdBooking = await squareFetch(options.env, token, "/v2/bookings", options.fetchImpl, {
     method: "POST",
     body: JSON.stringify(

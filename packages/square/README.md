@@ -25,7 +25,7 @@ Tokens refresh when they are within seven days of expiry. `oauth.authorization.r
 4. Register the HTTPS redirect URL and webhook URL.
 5. Run `npx wrangler dev` or `npx wrangler deploy`.
 
-The seller needs Square Appointments before booking sync can succeed.
+The seller needs Square Appointments, and online booking turned on, before booking sync can succeed. Bookings are made at buyer level, the way a customer books, so the free Appointments plan is enough. Square checks the customer's email on a booking and refuses reserved test domains such as example.com, so test with a real address.
 
 ## Checks
 

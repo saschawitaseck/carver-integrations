@@ -35,6 +35,7 @@ describe("square oauth and webhooks", () => {
     expect(location).toContain("APPOINTMENTS_WRITE");
     expect(location).toContain("CUSTOMERS_WRITE");
     expect(location).toContain("INVOICES_WRITE");
+    expect(location).not.toContain("APPOINTMENTS_ALL_WRITE");
     expect(location).toContain("state=");
   });
 
@@ -94,6 +95,10 @@ describe("square oauth and webhooks", () => {
     expect(booking).toBeTruthy();
     const appointment = bookingPayload(booking!, "LOC", "CUST", "TM", "SVC", 1);
     expect((appointment.booking as { location_id: string }).location_id).toBe("LOC");
+    const segment = (appointment.booking as { appointment_segments: Array<object> })
+      .appointment_segments[0];
+    // Buyer-level booking: no seller-only fields, so it works on the Free plan.
+    expect(segment).not.toHaveProperty("duration_minutes");
     const invoice = invoicePayload(booking!, "ORDER", "CUST");
     const requests = (invoice.invoice as { payment_requests: Array<{ request_type: string }> })
       .payment_requests;
@@ -127,6 +132,9 @@ describe("square oauth and webhooks", () => {
           expires_at: "2027-03-01T00:00:00Z",
           merchant_id: "MERCHANT1",
         });
+      }
+      if (url.endsWith("/v2/customers/search")) {
+        return Response.json({});
       }
       if (url.endsWith("/v2/customers")) {
         return Response.json({ customer: { id: "CUST1" } });
@@ -166,6 +174,68 @@ describe("square oauth and webhooks", () => {
     const payload = (await response.json()) as { invoice_id: string; square_booking_id: string };
     expect(payload.square_booking_id).toBe("BK1");
     expect(payload.invoice_id).toBe("INV1");
+  });
+
+  it("reuses the existing customer and passes Square's error through when a booking is refused", async () => {
+    const store = new MemoryStore();
+    await saveTokenRecord(
+      store,
+      "square",
+      "MERCHANT1",
+      {
+        access_token: "live",
+        refresh_token: "refresh",
+        expires_at: Date.now() + 30 * 86_400_000,
+        extra: { merchant_id: "MERCHANT1" },
+      },
+      env.TOKEN_ENCRYPTION_KEY ?? "",
+      encryptSecret,
+    );
+    const fetchImpl: typeof fetch = async (input) => {
+      const url = String(input);
+      if (url.endsWith("/v2/customers/search")) {
+        return Response.json({ customers: [{ id: "CUST_EXISTING" }] });
+      }
+      if (url.endsWith("/v2/customers")) {
+        throw new Error("an existing customer must be reused, not created again");
+      }
+      if (url.endsWith("/v2/bookings")) {
+        return Response.json(
+          {
+            errors: [
+              {
+                category: "AUTHENTICATION_ERROR",
+                code: "FORBIDDEN",
+                detail: "Merchant subscription does not support write operations.",
+              },
+            ],
+          },
+          { status: 403 },
+        );
+      }
+      return new Response(`not mocked ${url}`, { status: 500 });
+    };
+    const response = await handleRequest(
+      req("/sync/booking", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          merchant_id: "MERCHANT1",
+          booking_id: "bk_salon_01",
+          location_id: "LOC1",
+          team_member_id: "TM1",
+          service_variation_id: "SVC1",
+          service_variation_version: 1,
+        }),
+      }),
+      { ...env, TOKENS: store },
+      fetchImpl,
+    );
+    const payload = (await response.json()) as { error: string };
+    expect(payload.error).toContain("HTTP 403");
+    expect(payload.error).toContain(
+      "FORBIDDEN: Merchant subscription does not support write operations.",
+    );
   });
 
   it("revokes the access token on disconnect", async () => {

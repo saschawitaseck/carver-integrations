@@ -55,8 +55,8 @@ describe("quickbooks oauth and webhooks", () => {
       isolated,
       fetchImpl,
     );
-    expect(callback.status).toBe(200);
-    expect(await callback.text()).toContain("QuickBooks connected");
+    expect(callback.status).toBe(302);
+    expect(callback.headers.get("location")).toBe("/launch?connected=1");
   });
 
   it("rejects a webhook with a bad intuit-signature and accepts a valid one", async () => {

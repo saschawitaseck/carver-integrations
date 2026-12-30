@@ -1,0 +1,25 @@
+name = "carver-highlevel"
+main = "src/index.ts"
+compatibility_date = "2026-12-30"
+compatibility_flags = ["nodejs_compat"]
+upload_source_maps = true
+
+[observability]
+enabled = true
+
+  [observability.logs]
+  enabled = true
+
+  [observability.traces]
+  enabled = true
+  head_sampling_rate = 0.05
+
+[vars]
+PUBLIC_BASE_URL = "https://carver-highlevel.example.workers.dev"
+GHL_REDIRECT_URI = "https://carver-highlevel.example.workers.dev/oauth/callback"
+GHL_API_VERSION = "2021-07-28"
+
+[[kv_namespaces]]
+binding = "TOKENS"
+id = "replace-with-kv-id"
+preview_id = "replace-with-preview-kv-id"

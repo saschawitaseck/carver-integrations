@@ -1,0 +1,60 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/copilot/plugin/v2.4/schema.json",
+  "schema_version": "v2.4",
+  "name_for_human": "Carver API",
+  "namespace": "CarverApi",
+  "description_for_human": "Look up Carver inquiries, dates, and follow-ups.",
+  "description_for_model": "Use these functions when a local business owner asks about inquiries, open dates, bookings, payments, or follow-ups. Draft replies wait for owner approval.",
+  "contact_email": "hello@meetcarver.com",
+  "legal_info_url": "https://meetcarver.com/terms",
+  "privacy_policy_url": "https://meetcarver.com/privacy",
+  "functions": [
+    {
+      "name": "listBusinesses",
+      "description": "List sample local businesses.",
+      "capabilities": { "response_semantics": { "data_path": "$.businesses" } }
+    },
+    {
+      "name": "listInquiries",
+      "description": "List customer inquiries.",
+      "capabilities": { "response_semantics": { "data_path": "$.inquiries" } }
+    },
+    {
+      "name": "searchOpenDates",
+      "description": "Search open dates.",
+      "capabilities": { "response_semantics": { "data_path": "$.open_dates" } }
+    },
+    {
+      "name": "listBookings",
+      "description": "List bookings and payment status.",
+      "capabilities": { "response_semantics": { "data_path": "$.bookings" } }
+    },
+    {
+      "name": "listFollowUps",
+      "description": "List follow-ups waiting for the owner.",
+      "capabilities": { "response_semantics": { "data_path": "$.follow_ups" } }
+    },
+    {
+      "name": "draftReply",
+      "description": "Draft a reply for the owner to approve. This does not send the message.",
+      "capabilities": { "response_semantics": { "data_path": "$" } }
+    }
+  ],
+  "runtimes": [
+    {
+      "type": "OpenApi",
+      "auth": { "type": "None" },
+      "run_for_functions": [
+        "listBusinesses",
+        "listInquiries",
+        "searchOpenDates",
+        "listBookings",
+        "listFollowUps",
+        "draftReply"
+      ],
+      "spec": {
+        "url": "https://carver-microsoft365.example.workers.dev/openapi.json"
+      }
+    }
+  ]
+}

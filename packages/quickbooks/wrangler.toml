@@ -1,0 +1,26 @@
+name = "carver-quickbooks"
+main = "src/index.ts"
+compatibility_date = "2026-12-30"
+compatibility_flags = ["nodejs_compat"]
+upload_source_maps = true
+
+[observability]
+enabled = true
+
+  [observability.logs]
+  enabled = true
+
+  [observability.traces]
+  enabled = true
+  head_sampling_rate = 0.05
+
+[vars]
+PUBLIC_BASE_URL = "https://carver-quickbooks.example.workers.dev"
+QBO_ENV = "sandbox"
+QBO_REDIRECT_URI = "https://carver-quickbooks.example.workers.dev/oauth/callback"
+QBO_MINOR_VERSION = "75"
+
+[[kv_namespaces]]
+binding = "TOKENS"
+id = "replace-with-kv-id"
+preview_id = "replace-with-preview-kv-id"

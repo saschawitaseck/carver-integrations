@@ -1,0 +1,16 @@
+{
+  "name": "@carver/quickbooks",
+  "version": "0.1.0",
+  "description": "QuickBooks Online app that turns confirmed Carver bookings into customers and invoices.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run",
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy"
+  },
+  "dependencies": {
+    "@carver/core": "0.1.0"
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "name": "@carver/square",
+  "version": "0.1.0",
+  "description": "Square app that syncs Carver bookings with Appointments and deposit invoices.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run",
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy"
+  },
+  "dependencies": {
+    "@carver/core": "0.1.0"
+  }
+}

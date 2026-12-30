@@ -1,0 +1,5 @@
+GHL_CLIENT_ID=
+GHL_CLIENT_SECRET=
+GHL_WEBHOOK_PUBLIC_KEY="-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEAzhX2Zu2n99HuGVhwjXS13e9gkypdaI/p6YN8XLpFLOY=\n-----END PUBLIC KEY-----"
+TOKEN_ENCRYPTION_KEY=replace-with-a-long-random-string
+SYNC_SECRET=replace-with-a-long-random-string

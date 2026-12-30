@@ -1,0 +1,22 @@
+name = "carver-microsoft365"
+main = "src/index.ts"
+compatibility_date = "2026-12-30"
+compatibility_flags = ["nodejs_compat"]
+upload_source_maps = true
+
+[observability]
+enabled = true
+
+  [observability.logs]
+  enabled = true
+
+  [observability.traces]
+  enabled = true
+  head_sampling_rate = 0.05
+
+[vars]
+PUBLIC_BASE_URL = "https://carver-microsoft365.example.workers.dev"
+CARVER_MCP_URL = "https://venue-booking-mcp.sascha-ab7.workers.dev/mcp"
+WEBSITE_URL = "https://meetcarver.com"
+PRIVACY_URL = "https://meetcarver.com/privacy"
+TERMS_URL = "https://meetcarver.com/terms"

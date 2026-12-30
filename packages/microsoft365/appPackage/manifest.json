@@ -1,0 +1,34 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/teams/v1.19/MicrosoftTeams.schema.json",
+  "manifestVersion": "1.19",
+  "version": "0.1.0",
+  "id": "8f3c2a10-6b4e-4d91-9c2a-7e1b5d8f0a33",
+  "developer": {
+    "name": "Sascha Witaseck",
+    "websiteUrl": "https://meetcarver.com",
+    "privacyUrl": "https://meetcarver.com/privacy",
+    "termsOfUseUrl": "https://meetcarver.com/terms"
+  },
+  "name": {
+    "short": "Carver",
+    "full": "Carver for Microsoft 365 Copilot"
+  },
+  "description": {
+    "short": "Ask about inquiries, open dates, and follow-ups.",
+    "full": "Carver helps a local business owner ask Microsoft 365 Copilot about customer inquiries, open dates, bookings, payments, and follow-ups. Draft replies wait for the owner to approve them. Sample data in this package is fictional."
+  },
+  "icons": {
+    "outline": "outline.png",
+    "color": "color.png"
+  },
+  "accentColor": "#1F4D3A",
+  "copilotAgents": {
+    "declarativeAgents": [
+      {
+        "id": "carver",
+        "file": "declarativeAgent.json"
+      }
+    ]
+  },
+  "validDomains": ["meetcarver.com", "carver-microsoft365.example.workers.dev"]
+}

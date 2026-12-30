@@ -1,0 +1,5 @@
+SQUARE_APPLICATION_ID=
+SQUARE_APPLICATION_SECRET=
+SQUARE_WEBHOOK_SIGNATURE_KEY=
+TOKEN_ENCRYPTION_KEY=replace-with-a-long-random-string
+SYNC_SECRET=replace-with-a-long-random-string

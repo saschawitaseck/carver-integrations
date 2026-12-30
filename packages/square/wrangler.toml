@@ -1,0 +1,27 @@
+name = "carver-square"
+main = "src/index.ts"
+compatibility_date = "2026-12-30"
+compatibility_flags = ["nodejs_compat"]
+upload_source_maps = true
+
+[observability]
+enabled = true
+
+  [observability.logs]
+  enabled = true
+
+  [observability.traces]
+  enabled = true
+  head_sampling_rate = 0.05
+
+[vars]
+PUBLIC_BASE_URL = "https://carver-square.example.workers.dev"
+SQUARE_ENV = "sandbox"
+SQUARE_REDIRECT_URI = "https://carver-square.example.workers.dev/oauth/callback"
+SQUARE_WEBHOOK_URL = "https://carver-square.example.workers.dev/webhooks"
+SQUARE_VERSION = "2026-12-16"
+
+[[kv_namespaces]]
+binding = "TOKENS"
+id = "replace-with-kv-id"
+preview_id = "replace-with-preview-kv-id"

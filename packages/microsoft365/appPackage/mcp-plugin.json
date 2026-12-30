@@ -1,0 +1,80 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/copilot/plugin/v2.4/schema.json",
+  "schema_version": "v2.4",
+  "name_for_human": "Carver MCP",
+  "namespace": "CarverMcp",
+  "description_for_human": "Carver tools for inquiries, dates, and follow-ups.",
+  "description_for_model": "Use these MCP tools when a local business owner asks about inquiries, open dates, bookings, or follow-ups. Draft replies wait for owner approval.",
+  "contact_email": "hello@meetcarver.com",
+  "legal_info_url": "https://meetcarver.com/terms",
+  "privacy_policy_url": "https://meetcarver.com/privacy",
+  "runtimes": [
+    {
+      "type": "RemoteMCPServer",
+      "auth": { "type": "None" },
+      "spec": {
+        "url": "https://carver-microsoft365.example.workers.dev/mcp",
+        "mcp_tool_description": {
+          "tools": [
+            {
+              "name": "list_businesses",
+              "description": "List sample local businesses that use Carver.",
+              "inputSchema": {
+                "type": "object",
+                "properties": { "kind": { "type": "string" } }
+              }
+            },
+            {
+              "name": "list_inquiries",
+              "description": "List customer inquiries for a local business.",
+              "inputSchema": {
+                "type": "object",
+                "properties": { "business_id": { "type": "string" } }
+              }
+            },
+            {
+              "name": "search_open_dates",
+              "description": "Search open dates for a business.",
+              "inputSchema": {
+                "type": "object",
+                "properties": {
+                  "business_id": { "type": "string" },
+                  "from": { "type": "string" },
+                  "to": { "type": "string" }
+                }
+              }
+            },
+            {
+              "name": "list_bookings",
+              "description": "List bookings and payment status.",
+              "inputSchema": {
+                "type": "object",
+                "properties": {
+                  "business_id": { "type": "string" },
+                  "status": { "type": "string" }
+                }
+              }
+            },
+            {
+              "name": "list_follow_ups",
+              "description": "List follow-ups waiting for the owner.",
+              "inputSchema": {
+                "type": "object",
+                "properties": { "business_id": { "type": "string" } }
+              }
+            },
+            {
+              "name": "draft_reply",
+              "description": "Draft a reply to an inquiry. The owner must approve it before anything is sent.",
+              "inputSchema": {
+                "type": "object",
+                "properties": { "inquiry_id": { "type": "string" } },
+                "required": ["inquiry_id"]
+              }
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

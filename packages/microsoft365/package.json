@@ -1,0 +1,17 @@
+{
+  "name": "@carver/microsoft365",
+  "version": "0.1.0",
+  "description": "Microsoft 365 Copilot declarative agent and plugin for Carver.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run",
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "pack": "node scripts/pack.mjs"
+  },
+  "dependencies": {
+    "@carver/core": "0.1.0"
+  }
+}

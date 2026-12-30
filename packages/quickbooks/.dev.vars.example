@@ -1,0 +1,5 @@
+QBO_CLIENT_ID=
+QBO_CLIENT_SECRET=
+QBO_WEBHOOK_VERIFIER=
+TOKEN_ENCRYPTION_KEY=replace-with-a-long-random-string
+SYNC_SECRET=replace-with-a-long-random-string

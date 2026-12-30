@@ -5,7 +5,7 @@ export function supportPage(appName: string): string {
     `${appName} support`,
     `<h1>${escapeHtml(appName)} support</h1>
      <p>Carver helps local businesses answer inquiries, track bookings, dates and payments, and write follow-ups for the owner to approve.</p>
-     <p>Email <a href="mailto:hello@meetcarver.com">hello@meetcarver.com</a> or visit <a href="https://meetcarver.com">meetcarver.com</a>.</p>`,
+     <p>Email <a href="mailto:sascha@meetcarver.com">sascha@meetcarver.com</a> or visit <a href="https://meetcarver.com">meetcarver.com</a>.</p>`,
   );
 }
 
